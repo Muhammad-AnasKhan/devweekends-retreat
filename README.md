@@ -7,6 +7,7 @@ Public teams and leaderboard for the Dev Weekends Core Team Retreat 2027, with a
 | `/` | Everyone | Home page in the banner look. Each cursor is a team. |
 | `/leaderboard` | Everyone | Teams by points. Refreshes on its own every 20 seconds. |
 | `/teams` | Everyone | Who is in which team. |
+| `/activities` | Everyone | Vision 2126 and Brotherhood Blind rules with local countdowns. |
 | `/admin` | Admins | Points, team names, team colours, and who is in each team. |
 
 ## Run it locally
