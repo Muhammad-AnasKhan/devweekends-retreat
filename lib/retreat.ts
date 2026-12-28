@@ -23,8 +23,11 @@ export const COLOR_IDS = Object.keys(TEAM_COLORS) as ColorId[];
 /** Every team needs its own colour, so there can be as many teams as colours. */
 export const MAX_TEAMS = COLOR_IDS.length;
 export const MAX_NAME_LENGTH = 40;
-/** The length of a full lane on the leaderboard. It stretches if a team goes past it. */
-export const TOTAL_POINTS = 100;
+/**
+ * The length of a full lane on the leaderboard: four activities worth 40, 30, 20 and 30.
+ * It stretches if a team goes past it.
+ */
+export const TOTAL_POINTS = 120;
 
 export type Person = { id: string; name: string };
 export type Team = {
