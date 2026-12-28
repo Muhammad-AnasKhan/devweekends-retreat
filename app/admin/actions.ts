@@ -1,0 +1,172 @@
+"use server";
+
+import { updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { endSession, isAdmin, isAdminPassword, startSession } from "@/lib/auth";
+import {
+  COLOR_IDS,
+  MAX_NAME_LENGTH,
+  MAX_TEAMS,
+  TEAM_COLORS,
+  type ColorId,
+  type RetreatState,
+} from "@/lib/retreat";
+import { STATE_TAG, changeState } from "@/lib/store";
+
+export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
+
+/** A problem the admin can fix. The message is shown to them as it is. */
+class InputError extends Error {}
+
+export async function signIn(_previous: string | null, form: FormData): Promise<string | null> {
+  const value = String(form.get("password") ?? "");
+  if (!isAdminPassword(value)) {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    return "That password is not right. Check it and try again.";
+  }
+  await startSession();
+  redirect("/admin");
+}
+
+export async function signOut() {
+  await endSession();
+  redirect("/admin");
+}
+
+async function save(change: (state: RetreatState) => string): Promise<ActionResult> {
+  if (!(await isAdmin())) {
+    return { ok: false, message: "You are signed out. Reload the page and sign in again." };
+  }
+  try {
+    let message = "";
+    await changeState((state) => {
+      message = change(state);
+    });
+    updateTag(STATE_TAG);
+    return { ok: true, message };
+  } catch (error) {
+    if (error instanceof InputError) return { ok: false, message: error.message };
+    console.error("Saving failed", error);
+    return { ok: false, message: "That did not save. Check your connection and try again." };
+  }
+}
+
+function cleanName(value: unknown, what: string) {
+  const name = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (!name) throw new InputError(`Enter a ${what} name.`);
+  if (name.length > MAX_NAME_LENGTH) {
+    throw new InputError(`Keep the name to ${MAX_NAME_LENGTH} characters or fewer.`);
+  }
+  return name;
+}
+
+const pointsText = (points: number) => `${points} ${points === 1 ? "point" : "points"}`;
+
+function findTeam(state: RetreatState, teamId: string) {
+  const team = state.teams.find((item) => item.id === teamId);
+  if (!team) throw new InputError("That team no longer exists. Reload the page.");
+  return team;
+}
+
+function takePerson(state: RetreatState, personId: string) {
+  for (const team of state.teams) {
+    const index = team.people.findIndex((person) => person.id === personId);
+    if (index >= 0) return team.people.splice(index, 1)[0];
+  }
+  throw new InputError("That person is no longer on the list. Reload the page.");
+}
+
+export async function changePoints(teamId: string, amount: number) {
+  return save((state) => {
+    const team = findTeam(state, teamId);
+    if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 1000) {
+      throw new InputError("Enter a whole number from 1 to 1000.");
+    }
+    if (team.points + amount < 0) {
+      throw new InputError(
+        team.points === 0
+          ? `${team.name} has no points to take away.`
+          : `${team.name} has ${pointsText(team.points)}, so you cannot take away more than that.`,
+      );
+    }
+    team.points += amount;
+    return `${team.name} now has ${pointsText(team.points)}`;
+  });
+}
+
+export async function renameTeam(teamId: string, value: string) {
+  return save((state) => {
+    const team = findTeam(state, teamId);
+    const name = cleanName(value, "team");
+    if (state.teams.some((other) => other !== team && other.name.toLowerCase() === name.toLowerCase())) {
+      throw new InputError(`Another team is already called ${name}.`);
+    }
+    const before = team.name;
+    team.name = name;
+    return `${before} is now ${name}`;
+  });
+}
+
+export async function recolorTeam(teamId: string, color: ColorId) {
+  return save((state) => {
+    const team = findTeam(state, teamId);
+    if (!COLOR_IDS.includes(color)) throw new InputError("Pick one of the colours shown.");
+    const label = TEAM_COLORS[color].label.toLowerCase();
+    const owner = state.teams.find((other) => other !== team && other.color === color);
+    if (owner) owner.color = team.color;
+    team.color = color;
+    return owner
+      ? `${team.name} is now ${label}, and ${owner.name} took ${TEAM_COLORS[owner.color].label.toLowerCase()}`
+      : `${team.name} is now ${label}`;
+  });
+}
+
+export async function addTeam() {
+  return save((state) => {
+    const color = COLOR_IDS.find((id) => !state.teams.some((team) => team.color === id));
+    if (!color || state.teams.length >= MAX_TEAMS) {
+      throw new InputError(`There can be ${MAX_TEAMS} teams at most.`);
+    }
+    const letter = [..."ABCDEFGHIJKLMNOP"].find(
+      (item) => !state.teams.some((team) => team.name === `Team ${item}`),
+    );
+    const name = `Team ${letter}`;
+    state.teams.push({ id: `team-${crypto.randomUUID().slice(0, 8)}`, name, color, points: 0, people: [] });
+    return `${name} added`;
+  });
+}
+
+export async function removeTeam(teamId: string) {
+  return save((state) => {
+    const team = findTeam(state, teamId);
+    if (team.people.length) throw new InputError(`Move everyone out of ${team.name} first.`);
+    state.teams = state.teams.filter((other) => other !== team);
+    return `${team.name} removed`;
+  });
+}
+
+export async function addPerson(teamId: string, value: string) {
+  return save((state) => {
+    const team = findTeam(state, teamId);
+    const name = cleanName(value, "person's");
+    for (const other of state.teams) {
+      const match = other.people.find((person) => person.name.toLowerCase() === name.toLowerCase());
+      if (match) throw new InputError(`${match.name} is already in ${other.name}.`);
+    }
+    team.people.push({ id: `person-${crypto.randomUUID().slice(0, 8)}`, name });
+    return `${name} added to ${team.name}`;
+  });
+}
+
+export async function movePerson(personId: string, teamId: string) {
+  return save((state) => {
+    const team = findTeam(state, teamId);
+    const person = takePerson(state, personId);
+    team.people.push(person);
+    return `${person.name} moved to ${team.name}`;
+  });
+}
+
+export async function removePerson(personId: string) {
+  return save((state) => `${takePerson(state, personId).name} removed`);
+}

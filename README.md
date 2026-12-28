@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dev Weekends retreat
 
-## Getting Started
+Public teams and leaderboard for the Dev Weekends Core Team Retreat 2027, with an admin panel to run them.
 
-First, run the development server:
+| Page | Who sees it | What it does |
+| --- | --- | --- |
+| `/` | Everyone | Home page in the banner look. Each cursor is a team. |
+| `/leaderboard` | Everyone | Teams by points. Refreshes on its own every 20 seconds. |
+| `/teams` | Everyone | Who is in which team. |
+| `/admin` | Admins | Points, team names, team colours, and who is in each team. |
+
+## Run it locally
+
+```bash
+npm install
+```
+
+Create `.env.local` with the admin password you want to use:
+
+```bash
+echo "ADMIN_PASSWORD=choose-something-long" > .env.local
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Local changes are saved in `.data/state.json`. They never touch the live site.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Starting data** is in `lib/seed.ts`. It is only used until an admin saves the first change. Keep emails and phone numbers out of it.
+- **Saved data** on Vercel is one JSON file in a private Vercel Blob store connected to the project.
+- **Public pages are cached** and rebuilt when an admin saves, so a crowd watching the leaderboard does not use up storage reads.
+- **Colours** are in `lib/retreat.ts`. No two teams share one, so picking a colour that is taken swaps the two teams.
+- `TOTAL_POINTS` in `lib/retreat.ts` is the length of a full leaderboard lane.
 
-## Learn More
+## Change the admin password
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Edit `ADMIN_PASSWORD` in the Vercel project under Settings, Environment Variables, then redeploy. Everyone who is signed in gets signed out.
