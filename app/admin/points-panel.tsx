@@ -11,11 +11,8 @@ import { useSave } from "./use-save";
 
 export function PointsPanel({ teams }: { teams: Team[] }) {
   return (
-    <section aria-labelledby="points-heading" className="mt-10">
-      <h2 id="points-heading" className="text-2xl font-medium">
-        Points
-      </h2>
-      <p className="mt-1 text-muted-foreground">
+    <>
+      <p className="text-muted-foreground">
         Type an amount, then add it or take it away. The leaderboard changes right after.
       </p>
       <ul className="paper mt-4 divide-y rounded-2xl border-3 border-ink bg-background px-4 sm:px-6">
@@ -23,7 +20,7 @@ export function PointsPanel({ teams }: { teams: Team[] }) {
           <PointsRow key={team.id} team={team} />
         ))}
       </ul>
-    </section>
+    </>
   );
 }
 
@@ -50,7 +47,7 @@ function PointsRow({ team }: { team: Team }) {
       >
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Cursor color={TEAM_COLORS[team.color].hex} rotate={20} className="size-8" />
-          <h3 className="min-w-0 flex-1 truncate text-lg font-medium">{team.name}</h3>
+          <h2 className="min-w-0 flex-1 truncate text-lg font-medium">{team.name}</h2>
           <p className="text-2xl font-semibold tabular-nums md:mr-6">
             {team.points}
             <span className="ml-1 text-base font-normal text-muted-foreground">

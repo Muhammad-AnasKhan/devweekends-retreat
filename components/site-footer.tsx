@@ -6,6 +6,7 @@ import logo from "@/public/dev-weekends.png";
 import { Cursor } from "./cursor";
 
 const LINKS = [
+  { href: "/activities", label: "Activities" },
   { href: "/leaderboard", label: "Leaderboard" },
   { href: "/teams", label: "Teams" },
   { href: "/admin", label: "Admin" },

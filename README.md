@@ -5,10 +5,10 @@ Public teams and leaderboard for the Dev Weekends Core Team Retreat 2027, with a
 | Page | Who sees it | What it does |
 | --- | --- | --- |
 | `/` | Everyone | Home page in the banner look. Each cursor is a team. |
-| `/leaderboard` | Everyone | Teams by points. Refreshes on its own every 20 seconds. |
+| `/leaderboard` | Everyone | The leader on a big card, then the other teams. Refreshes on its own every 20 seconds. |
 | `/teams` | Everyone | Who is in which team. |
-| `/activities` | Everyone | Vision 2126 and Brotherhood Blind rules with local countdowns. |
-| `/admin` | Admins | Points, team names, team colours, and who is in each team. |
+| `/activities/vision-2126` | Everyone | The first activity, with a countdown that runs on the device it was started on. |
+| `/admin` | Admins | Three tabs: points, the list of people, and the list of teams. Add, edit or delete any name. |
 
 ## Run it locally
 
@@ -34,7 +34,9 @@ Local changes are saved in `.data/state.json`. They never touch the live site.
 - **Saved data** on Vercel is one JSON file in a private Vercel Blob store connected to the project.
 - **Public pages are cached** and rebuilt when an admin saves, so a crowd watching the leaderboard does not use up storage reads.
 - **Colours** are in `lib/retreat.ts`. No two teams share one, so picking a colour that is taken swaps the two teams.
-- `TOTAL_POINTS` in `lib/retreat.ts` is the length of a full leaderboard lane.
+- **Activities** are in `lib/activities.ts`. One with `open: false` has no page. Set it to `true` and push to put it on the site. The header always leads to the newest open one.
+- **Deleting a team** shares its people between the other teams, so nobody drops off the list.
+- `TOTAL_POINTS` in `lib/retreat.ts` is the length of a full bar on the leaderboard.
 
 ## Change the admin password
 

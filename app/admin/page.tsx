@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { isAdmin } from "@/lib/auth";
+import { countPeople } from "@/lib/retreat";
 import { readState } from "@/lib/store";
 import { signOut } from "./actions";
+import { PeoplePanel } from "./people-panel";
 import { PointsPanel } from "./points-panel";
 import { SignInForm } from "./sign-in-form";
 import { TeamsPanel } from "./teams-panel";
@@ -32,8 +35,26 @@ export default async function AdminPage() {
           </Button>
         </form>
       </div>
-      <PointsPanel teams={teams} />
-      <TeamsPanel teams={teams} />
+      <Tabs defaultValue="points" className="mt-8">
+        <TabsList className="sm:w-fit">
+          <TabsTrigger value="points">Points</TabsTrigger>
+          <TabsTrigger value="people">
+            People <span className="font-normal tabular-nums">{countPeople(teams)}</span>
+          </TabsTrigger>
+          <TabsTrigger value="teams">
+            Teams <span className="font-normal tabular-nums">{teams.length}</span>
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="points" className="mt-6">
+          <PointsPanel teams={teams} />
+        </TabsContent>
+        <TabsContent value="people" className="mt-6">
+          <PeoplePanel teams={teams} />
+        </TabsContent>
+        <TabsContent value="teams" className="mt-6">
+          <TeamsPanel teams={teams} />
+        </TabsContent>
+      </Tabs>
       <Toaster position="top-center" />
     </div>
   );

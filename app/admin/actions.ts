@@ -10,6 +10,7 @@ import {
   TEAM_COLORS,
   type ColorId,
   type RetreatState,
+  type Team,
 } from "@/lib/retreat";
 import { STATE_TAG, changeState } from "@/lib/store";
 
@@ -94,79 +95,86 @@ export async function changePoints(teamId: string, amount: number) {
   });
 }
 
-export async function renameTeam(teamId: string, value: string) {
-  return save((state) => {
-    const team = findTeam(state, teamId);
-    const name = cleanName(value, "team");
-    if (state.teams.some((other) => other !== team && other.name.toLowerCase() === name.toLowerCase())) {
-      throw new InputError(`Another team is already called ${name}.`);
-    }
-    const before = team.name;
-    team.name = name;
-    return `${before} is now ${name}`;
-  });
+function checkTeamName(state: RetreatState, value: string, self?: Team) {
+  const name = cleanName(value, "team");
+  const match = state.teams.find((other) => other !== self && other.name.toLowerCase() === name.toLowerCase());
+  if (match) throw new InputError(`Another team is already called ${match.name}.`);
+  return name;
 }
 
-export async function recolorTeam(teamId: string, color: ColorId) {
-  return save((state) => {
-    const team = findTeam(state, teamId);
-    if (!COLOR_IDS.includes(color)) throw new InputError("Pick one of the colours shown.");
-    const label = TEAM_COLORS[color].label.toLowerCase();
-    const owner = state.teams.find((other) => other !== team && other.color === color);
-    if (owner) owner.color = team.color;
-    team.color = color;
-    return owner
-      ? `${team.name} is now ${label}, and ${owner.name} took ${TEAM_COLORS[owner.color].label.toLowerCase()}`
-      : `${team.name} is now ${label}`;
-  });
+function checkPersonName(state: RetreatState, value: string, selfId?: string) {
+  const name = cleanName(value, "person's");
+  for (const team of state.teams) {
+    const match = team.people.find(
+      (person) => person.id !== selfId && person.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (match) throw new InputError(`${match.name} is already in ${team.name}.`);
+  }
+  return name;
 }
 
-export async function addTeam() {
+export async function addTeam(value: string) {
   return save((state) => {
     const color = COLOR_IDS.find((id) => !state.teams.some((team) => team.color === id));
-    if (!color || state.teams.length >= MAX_TEAMS) {
-      throw new InputError(`There can be ${MAX_TEAMS} teams at most.`);
-    }
-    const letter = [..."ABCDEFGHIJKLMNOP"].find(
-      (item) => !state.teams.some((team) => team.name === `Team ${item}`),
-    );
-    const name = `Team ${letter}`;
+    if (!color) throw new InputError(`There can be ${MAX_TEAMS} teams at most.`);
+    const name = checkTeamName(state, value);
     state.teams.push({ id: `team-${crypto.randomUUID().slice(0, 8)}`, name, color, points: 0, people: [] });
     return `${name} added`;
   });
 }
 
+/** No two teams share a colour, so taking one that is in use swaps the two teams. */
+export async function updateTeam(teamId: string, value: string, color: ColorId) {
+  return save((state) => {
+    const team = findTeam(state, teamId);
+    if (!COLOR_IDS.includes(color)) throw new InputError("Pick one of the colours shown.");
+    team.name = checkTeamName(state, value, team);
+    const owner = state.teams.find((other) => other !== team && other.color === color);
+    if (owner) owner.color = team.color;
+    team.color = color;
+    return owner
+      ? `${team.name} saved. ${owner.name} is now ${TEAM_COLORS[owner.color].label.toLowerCase()}`
+      : `${team.name} saved`;
+  });
+}
+
+/** The people in a deleted team go to the smallest teams, so nobody drops off the list. */
 export async function removeTeam(teamId: string) {
   return save((state) => {
     const team = findTeam(state, teamId);
-    if (team.people.length) throw new InputError(`Move everyone out of ${team.name} first.`);
-    state.teams = state.teams.filter((other) => other !== team);
-    return `${team.name} removed`;
+    const others = state.teams.filter((other) => other !== team);
+    if (!others.length) throw new InputError("This is the only team. Add another one first.");
+    for (const person of team.people) {
+      others.reduce((a, b) => (b.people.length < a.people.length ? b : a)).people.push(person);
+    }
+    state.teams = others;
+    return `${team.name} deleted`;
   });
 }
 
 export async function addPerson(teamId: string, value: string) {
   return save((state) => {
     const team = findTeam(state, teamId);
-    const name = cleanName(value, "person's");
-    for (const other of state.teams) {
-      const match = other.people.find((person) => person.name.toLowerCase() === name.toLowerCase());
-      if (match) throw new InputError(`${match.name} is already in ${other.name}.`);
-    }
+    const name = checkPersonName(state, value);
     team.people.push({ id: `person-${crypto.randomUUID().slice(0, 8)}`, name });
     return `${name} added to ${team.name}`;
   });
 }
 
-export async function movePerson(personId: string, teamId: string) {
+export async function updatePerson(personId: string, value: string, teamId: string) {
   return save((state) => {
     const team = findTeam(state, teamId);
-    const person = takePerson(state, personId);
-    team.people.push(person);
-    return `${person.name} moved to ${team.name}`;
+    const name = checkPersonName(state, value, personId);
+    const current = team.people.find((person) => person.id === personId);
+    if (current) {
+      current.name = name;
+      return `${name} saved`;
+    }
+    team.people.push({ ...takePerson(state, personId), name });
+    return `${name} is now in ${team.name}`;
   });
 }
 
 export async function removePerson(personId: string) {
-  return save((state) => `${takePerson(state, personId).name} removed`);
+  return save((state) => `${takePerson(state, personId).name} deleted`);
 }

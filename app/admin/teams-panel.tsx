@@ -1,225 +1,139 @@
 "use client";
 
-import { CheckIcon, PlusIcon, XIcon } from "lucide-react";
+import { CheckIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Cursor } from "@/components/cursor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import {
-  COLOR_IDS,
-  MAX_NAME_LENGTH,
-  MAX_TEAMS,
-  TEAM_COLORS,
-  countPeople,
-  type Person,
-  type Team,
-} from "@/lib/retreat";
-import {
-  addPerson,
-  addTeam,
-  movePerson,
-  recolorTeam,
-  removePerson,
-  removeTeam,
-  renameTeam,
-} from "./actions";
+import { Label } from "@/components/ui/label";
+import { COLOR_IDS, MAX_NAME_LENGTH, MAX_TEAMS, TEAM_COLORS, type Team } from "@/lib/retreat";
+import { addTeam, removeTeam, updateTeam } from "./actions";
+import { EditButtons, RowActions } from "./row-actions";
 import { useSave } from "./use-save";
 
+const peopleText = (count: number) => `${count} ${count === 1 ? "person" : "people"}`;
+
 export function TeamsPanel({ teams }: { teams: Team[] }) {
-  const { saving, save } = useSave();
   return (
-    <section aria-labelledby="teams-heading" className="mt-12">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h2 id="teams-heading" className="text-2xl font-medium">
-            Teams
-          </h2>
-          <p className="mt-1 text-muted-foreground">
-            {countPeople(teams)} people in {teams.length} teams
-          </p>
-        </div>
-        {teams.length < MAX_TEAMS && (
-          <Button disabled={saving} onClick={() => save(addTeam)}>
-            <PlusIcon aria-hidden="true" />
-            Add team
-          </Button>
-        )}
-      </div>
-      <div className="mt-4 grid items-start gap-4 md:grid-cols-2 lg:gap-6 xl:grid-cols-3">
+    <div className="paper rounded-2xl border-3 border-ink bg-background">
+      {teams.length < MAX_TEAMS ? (
+        <AddTeamForm />
+      ) : (
+        <p className="p-4 text-muted-foreground sm:p-6">
+          {MAX_TEAMS} teams is the most there can be. Delete one to add another.
+        </p>
+      )}
+      <ul className="divide-y border-t px-4 sm:px-6">
         {teams.map((team) => (
-          <TeamCard key={team.id} team={team} teams={teams} />
+          <li key={team.id} className="flex items-center gap-3 py-4">
+            <Cursor color={TEAM_COLORS[team.color].hex} rotate={20} className="size-9" />
+            <div className="min-w-0 flex-1 leading-snug">
+              <h2 className="text-lg font-medium wrap-anywhere">{team.name}</h2>
+              <p className="text-muted-foreground">{peopleText(team.people.length)}</p>
+            </div>
+            <RowActions
+              name={team.name}
+              deleteNote={deleteNote(team)}
+              onDelete={() => removeTeam(team.id)}
+              form={(close) => <EditTeamForm team={team} teams={teams} onSaved={close} />}
+            />
+          </li>
         ))}
-      </div>
-    </section>
+      </ul>
+    </div>
   );
 }
 
-function TeamCard({ team, teams }: { team: Team; teams: Team[] }) {
-  const [name, setName] = useState(team.name);
-  const [newPerson, setNewPerson] = useState("");
-  const { saving, save } = useSave();
-  const nameChanged = name.trim() !== "" && name.trim() !== team.name;
+function deleteNote({ people, points }: Team) {
+  const lines = [];
+  if (people.length > 0) lines.push(`Its ${peopleText(people.length)} will be shared between the other teams.`);
+  if (points > 0) lines.push(`Its ${points} ${points === 1 ? "point" : "points"} will be lost.`);
+  return lines.join(" ") || "Nobody is in this team, and it has no points.";
+}
 
+function AddTeamForm() {
+  const [name, setName] = useState("");
+  const { saving, save } = useSave();
   return (
-    <section
-      aria-label={team.name}
-      className="paper overflow-hidden rounded-2xl border-3 border-ink bg-background"
+    <form
+      className="flex items-end gap-3 p-4 sm:p-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (name.trim()) save(() => addTeam(name), () => setName(""));
+      }}
     >
-      <form
-        className="flex gap-2 border-b-3 border-ink p-4"
-        style={{ backgroundColor: TEAM_COLORS[team.color].hex }}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (nameChanged) save(() => renameTeam(team.id, name));
-        }}
-      >
+      <div className="min-w-0 flex-1">
+        <Label htmlFor="new-team">New team</Label>
         <Input
-          aria-label={`Name of ${team.name}`}
+          id="new-team"
+          placeholder="Team name"
+          autoComplete="off"
           value={name}
           maxLength={MAX_NAME_LENGTH}
           onChange={(event) => setName(event.target.value)}
-          className="border-ink/50 bg-background text-lg font-medium"
+          className="mt-2"
         />
-        {nameChanged && (
-          <Button type="submit" disabled={saving}>
-            Save
-          </Button>
-        )}
-      </form>
-
-      <div role="group" aria-label={`Colour of ${team.name}`} className="grid grid-cols-8 px-3 pt-3">
-        {COLOR_IDS.map((id) => {
-          const selected = id === team.color;
-          const owner = teams.find((other) => other.color === id && other.id !== team.id);
-          const { label, hex } = TEAM_COLORS[id];
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={selected}
-              aria-label={owner ? `${label}, swap with ${owner.name}` : label}
-              title={owner ? `${label}, swap with ${owner.name}` : label}
-              disabled={saving}
-              onClick={() => !selected && save(() => recolorTeam(team.id, id))}
-              className="flex h-11 items-center justify-center rounded-lg transition-transform duration-150 ease-out-strong focus-visible:outline-3 active:scale-95 disabled:opacity-50"
-            >
-              <span
-                className="flex size-7 items-center justify-center rounded-md border-2 border-ink"
-                style={{ backgroundColor: hex }}
-              >
-                {selected && <CheckIcon aria-hidden="true" className="size-4" strokeWidth={3} />}
-              </span>
-            </button>
-          );
-        })}
       </div>
-
-      {team.people.length > 0 ? (
-        <ul className="flex flex-col gap-1 py-3 pr-2 pl-4">
-          {team.people.map((person) => (
-            <PersonRow key={person.id} person={person} team={team} teams={teams} />
-          ))}
-        </ul>
-      ) : (
-        <div className="p-4">
-          <p className="text-muted-foreground">Nobody is in this team yet. Add a name below or move someone in.</p>
-          <Button
-            variant="destructive"
-            disabled={saving}
-            onClick={() => save(() => removeTeam(team.id))}
-            className="mt-3"
-          >
-            Remove team
-          </Button>
-        </div>
-      )}
-
-      <form
-        className="flex gap-2 border-t p-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (newPerson.trim()) save(() => addPerson(team.id, newPerson), () => setNewPerson(""));
-        }}
-      >
-        <Input
-          aria-label={`New person for ${team.name}`}
-          placeholder="Full name"
-          autoComplete="off"
-          value={newPerson}
-          maxLength={MAX_NAME_LENGTH}
-          onChange={(event) => setNewPerson(event.target.value)}
-        />
-        <Button type="submit" variant="outline" disabled={saving || !newPerson.trim()} className="border-input">
-          Add
-        </Button>
-      </form>
-    </section>
+      <Button type="submit" disabled={saving || !name.trim()}>
+        <PlusIcon aria-hidden="true" />
+        Add
+      </Button>
+    </form>
   );
 }
 
-function PersonRow({ person, team, teams }: { person: Person; team: Team; teams: Team[] }) {
-  const [confirming, setConfirming] = useState(false);
+function EditTeamForm({ team, teams, onSaved }: { team: Team; teams: Team[]; onSaved: () => void }) {
+  const [name, setName] = useState(team.name);
+  const [color, setColor] = useState(team.color);
   const { saving, save } = useSave();
+  const changed = name.trim() !== team.name || color !== team.color;
+  const owner = teams.find((other) => other.id !== team.id && other.color === color);
   return (
-    <li className="flex items-center gap-1">
-      <span className="min-w-0 flex-1 leading-snug">{person.name}</span>
-      <NativeSelect
-        aria-label={`Team for ${person.name}`}
-        value={team.id}
-        disabled={saving}
-        onChange={(event) => {
-          const teamId = event.target.value;
-          save(() => movePerson(person.id, teamId));
-        }}
-        className="w-28 shrink-0"
-      >
-        {teams.map((option) => (
-          <NativeSelectOption key={option.id} value={option.id}>
-            {option.name}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-      <Button
-        variant="ghost"
-        size="icon"
-        disabled={saving}
-        aria-label={`Remove ${person.name}`}
-        onClick={() => setConfirming(true)}
-      >
-        <XIcon aria-hidden="true" />
-      </Button>
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent className="paper">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove {person.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              They come off {team.name} and the public list. You can add the name again later.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                setConfirming(false);
-                save(() => removePerson(person.id));
-              }}
+    <form
+      className="grid gap-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (changed && name.trim()) save(() => updateTeam(team.id, name, color), onSaved);
+      }}
+    >
+      <div>
+        <Label htmlFor="team-name">Name</Label>
+        <Input
+          id="team-name"
+          autoComplete="off"
+          value={name}
+          maxLength={MAX_NAME_LENGTH}
+          onChange={(event) => setName(event.target.value)}
+          className="mt-2"
+        />
+      </div>
+      <fieldset>
+        <legend className="text-sm leading-none font-medium">Colour</legend>
+        <div className="-mx-1.5 mt-1 grid grid-cols-4 sm:grid-cols-8">
+          {COLOR_IDS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={id === color}
+              aria-label={TEAM_COLORS[id].label}
+              title={TEAM_COLORS[id].label}
+              onClick={() => setColor(id)}
+              className="flex h-12 items-center justify-center rounded-lg transition-transform duration-150 ease-out-strong focus-visible:outline-3 active:scale-95"
             >
-              Remove
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </li>
+              <span
+                className="flex size-9 items-center justify-center rounded-lg border-2 border-ink"
+                style={{ backgroundColor: TEAM_COLORS[id].hex }}
+              >
+                {id === color && <CheckIcon aria-hidden="true" className="size-5" strokeWidth={3} />}
+              </span>
+            </button>
+          ))}
+        </div>
+        <p role="status" className="mt-1 min-h-6 text-muted-foreground">
+          {owner && `${owner.name} has this colour, so the two teams will swap.`}
+        </p>
+      </fieldset>
+      <EditButtons disabled={saving || !changed || !name.trim()} />
+    </form>
   );
 }

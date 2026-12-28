@@ -29,7 +29,7 @@ const SHIFTS = [8, 28, 0, 12, 32, 4, 8, 28];
 export default async function HomePage() {
   const { teams } = await readPublicState();
   return (
-    <section className="relative mx-auto flex w-full max-w-[90rem] flex-1 flex-col items-center px-4 pt-8 pb-16 text-center sm:pt-12 lg:min-h-[max(38rem,calc(100svh-5rem))] lg:justify-center lg:pt-0 lg:pb-20">
+    <section className="relative mx-auto flex w-full max-w-[90rem] flex-1 flex-col items-center overflow-x-clip px-4 pt-8 pb-16 text-center sm:pt-12 lg:min-h-[max(38rem,calc(100svh-5rem))] lg:justify-center lg:pt-0 lg:pb-20">
       <p className="text-lg font-medium sm:text-2xl">{EVENT.name}</p>
       <h1 className="mt-4 text-[clamp(3.75rem,min(19vw,24svh),10.5rem)] leading-[0.98] font-semibold tracking-[-0.05em]">
         Finally,
@@ -84,7 +84,7 @@ export default async function HomePage() {
                   className="size-16 rotate-(--turn-small) sm:size-20 lg:size-28 lg:rotate-(--turn) xl:size-32"
                 />
                 <span
-                  className="max-w-[28vw] truncate rounded-lg border-2 border-ink px-2.5 py-1 text-sm font-medium text-ink sm:text-base lg:max-w-44"
+                  className="max-w-[28vw] truncate rounded-lg border-2 border-ink px-2.5 py-1 text-sm font-medium text-ink sm:text-base lg:max-w-32 xl:max-w-40"
                   style={{ backgroundColor: color }}
                 >
                   {team.name}
