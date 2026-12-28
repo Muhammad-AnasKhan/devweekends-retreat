@@ -48,6 +48,11 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
           <p className="max-w-[20ch] text-3xl leading-[1.1] font-semibold tracking-[-0.03em] text-balance sm:text-5xl">
             {activity.prompt}
           </p>
+          {activity.message && (
+            <p className="mt-6 rounded-lg border-2 border-dashed border-ink p-4 font-mono text-lg leading-relaxed sm:text-xl">
+              {activity.message}
+            </p>
+          )}
           <div className="mt-8 grid gap-8 border-t pt-6 sm:mt-10 sm:grid-cols-2 sm:pt-8">
             {activity.sections.map((section) => (
               <section key={section.title}>
@@ -57,6 +62,16 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
                     <div key={item.title}>
                       <dt className="font-medium">{item.title}</dt>
                       <dd className="mt-0.5 text-pretty text-muted-foreground">{item.text}</dd>
+                      {item.hint && (
+                        <dd>
+                          <details>
+                            <summary className="w-fit cursor-pointer rounded-lg py-2.5 font-medium underline underline-offset-4 focus-visible:outline-3">
+                              Challenge done, show the hint
+                            </summary>
+                            <p className="rounded-lg bg-lime p-3 font-medium">{item.hint}</p>
+                          </details>
+                        </dd>
+                      )}
                     </div>
                   ))}
                 </dl>
