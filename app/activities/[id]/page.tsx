@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ACTIVITIES } from "@/lib/activities";
+import { CodedMessages } from "./coded-messages";
 
 export const dynamicParams = false;
 export const revalidate = 300;
@@ -45,11 +46,7 @@ export default async function ActivityPage({ params }: PageProps<"/activities/[i
         <p className="max-w-[24ch] text-4xl leading-[1.08] font-semibold tracking-[-0.03em] text-balance sm:text-6xl">
           {activity.prompt}
         </p>
-        {activity.message && (
-          <p className="mt-6 rounded-lg border-2 border-dashed border-ink p-4 font-mono text-xl leading-relaxed sm:mt-8 sm:p-6 sm:text-3xl">
-            {activity.message}
-          </p>
-        )}
+        {activity.messages && <CodedMessages messages={activity.messages} />}
         <div className="mt-8 grid gap-10 border-t-2 border-ink/20 pt-8 sm:mt-10 sm:pt-10 md:grid-cols-2 md:gap-12">
           {activity.sections.map((section) => (
             <section key={section.title}>
