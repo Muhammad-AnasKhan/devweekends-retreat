@@ -1,71 +1,73 @@
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { OPEN_ACTIVITIES } from "@/lib/activities";
-import { ActivityTimer } from "./timer";
+import { ACTIVITIES } from "@/lib/activities";
 
 export const dynamicParams = false;
 export const revalidate = 300;
 
 export function generateStaticParams() {
-  return OPEN_ACTIVITIES.map(({ id }) => ({ id }));
+  return ACTIVITIES.map(({ id }) => ({ id }));
 }
 
-async function findActivity(params: Promise<{ id: string }>) {
+async function findIndex(params: Promise<{ id: string }>) {
   const { id } = await params;
-  return OPEN_ACTIVITIES.find((activity) => activity.id === id) ?? notFound();
+  const index = ACTIVITIES.findIndex((activity) => activity.id === id);
+  return index < 0 ? notFound() : index;
 }
 
 export async function generateMetadata({ params }: PageProps<"/activities/[id]">): Promise<Metadata> {
-  return { title: (await findActivity(params)).name };
+  return { title: ACTIVITIES[await findIndex(params)].name };
 }
 
+const LINK =
+  "inline-flex min-h-11 items-center gap-2 rounded-lg text-lg font-medium transition-colors duration-150 focus-visible:outline-3";
+
 export default async function ActivityPage({ params }: PageProps<"/activities/[id]">) {
-  const activity = await findActivity(params);
+  const index = await findIndex(params);
+  const activity = ACTIVITIES[index];
+  const next = ACTIVITIES[index + 1];
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-8 pb-16 sm:px-6 sm:pt-12 lg:pb-24">
-      {OPEN_ACTIVITIES.length > 1 && (
-        <nav aria-label="Activities" className="-mx-3 mb-4 flex flex-wrap">
-          {OPEN_ACTIVITIES.map(({ id, name }) => (
-            <Link
-              key={id}
-              href={`/activities/${id}`}
-              aria-current={id === activity.id ? "page" : undefined}
-              className="flex h-11 items-center rounded-lg px-3 font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-3 aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-lime aria-[current=page]:decoration-3 aria-[current=page]:underline-offset-8"
-            >
-              {name}
-            </Link>
-          ))}
-        </nav>
-      )}
-      <h1 className="text-5xl leading-none font-semibold tracking-[-0.04em] sm:text-7xl">{activity.name}</h1>
-      <p className="mt-4 text-lg text-muted-foreground">
-        Activity {activity.number}, {activity.points} points, {activity.minutes} minutes
+    <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-16 sm:px-6 sm:pt-6 lg:pb-24">
+      <Link href="/activities" className={`${LINK} text-muted-foreground hover:text-foreground`}>
+        <ArrowLeftIcon aria-hidden="true" className="size-5" />
+        All activities
+      </Link>
+      <h1 className="mt-4 text-5xl leading-none font-semibold tracking-[-0.04em] text-balance sm:text-7xl">
+        {activity.name}
+      </h1>
+      <p className="mt-4 text-xl text-muted-foreground sm:text-2xl">
+        Activity {index + 1}, {activity.points} points, {activity.minutes} minutes
       </p>
 
-      <div className="mt-8 grid items-start gap-4 sm:mt-12 sm:gap-6 lg:grid-cols-[1fr_22rem]">
-        <div className="paper rounded-2xl border-3 border-ink bg-background p-5 sm:p-8">
-          <p className="max-w-[20ch] text-3xl leading-[1.1] font-semibold tracking-[-0.03em] text-balance sm:text-5xl">
-            {activity.prompt}
-          </p>
-          <div className="mt-8 grid gap-8 border-t pt-6 sm:mt-10 sm:grid-cols-2 sm:pt-8">
-            {activity.sections.map((section) => (
-              <section key={section.title}>
-                <h2 className="text-xl font-semibold tracking-[-0.01em]">{section.title}</h2>
-                <dl className="mt-4 flex flex-col gap-4">
-                  {section.items.map((item) => (
-                    <div key={item.title}>
-                      <dt className="font-medium">{item.title}</dt>
-                      <dd className="mt-0.5 text-pretty text-muted-foreground">{item.text}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            ))}
-          </div>
+      <div className="mt-8 rounded-2xl border-3 border-ink bg-lime p-5 text-ink sm:mt-10 sm:p-10">
+        <p className="max-w-[24ch] text-4xl leading-[1.08] font-semibold tracking-[-0.03em] text-balance sm:text-6xl">
+          {activity.prompt}
+        </p>
+        <div className="mt-8 grid gap-10 border-t-2 border-ink/20 pt-8 sm:mt-10 sm:pt-10 md:grid-cols-2 md:gap-12">
+          {activity.sections.map((section) => (
+            <section key={section.title}>
+              <h2 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">{section.title}</h2>
+              <dl className="mt-5 flex flex-col gap-5">
+                {section.items.map((item) => (
+                  <div key={item.title}>
+                    <dt className="text-xl font-semibold sm:text-2xl">{item.title}</dt>
+                    <dd className="mt-1 text-lg leading-snug text-pretty sm:text-xl">{item.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
         </div>
-        <ActivityTimer id={activity.id} minutes={activity.minutes} />
       </div>
+
+      {next && (
+        <Link href={`/activities/${next.id}`} className={`${LINK} mt-6 hover:text-lime sm:text-xl`}>
+          Next: {next.name}
+          <ArrowRightIcon aria-hidden="true" className="size-5" />
+        </Link>
+      )}
     </div>
   );
 }

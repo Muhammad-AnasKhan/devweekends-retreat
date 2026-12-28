@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Cursor } from "@/components/cursor";
 import { buttonVariants } from "@/components/ui/button";
-import { OPEN_ACTIVITIES } from "@/lib/activities";
+import { ACTIVITIES } from "@/lib/activities";
 import { TEAM_COLORS, TOTAL_POINTS, rankTeams, type RankedTeam } from "@/lib/retreat";
 import { readPublicState } from "@/lib/store";
 
@@ -126,7 +126,7 @@ function TieCard({ leaders }: { leaders: RankedTeam[] }) {
 }
 
 function OpenCard() {
-  const [first] = OPEN_ACTIVITIES;
+  const [first] = ACTIVITIES;
   return (
     <section aria-label="First place" className={`${CARD} bg-secondary`}>
       <h2 className="text-4xl leading-[1.05] font-semibold tracking-[-0.03em] sm:text-5xl">First place is open</h2>
