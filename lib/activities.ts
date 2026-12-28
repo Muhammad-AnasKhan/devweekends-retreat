@@ -68,7 +68,7 @@ const ACTIVITIES: Activity[] = [
     name: "Secret Message",
     points: 30,
     minutes: 30,
-    open: false,
+    open: true,
     prompt: "Decode the secret message.",
     message: "MPUK GLLZOHU IOHP HUK ALSS OPT AOL ADV XBHSPAPLZ PU ZBYHO HS XHZHZ HFHO ADLUAF ZPE",
     sections: [
